@@ -108,7 +108,6 @@ export function hashPhone(phone: string): string {
   return createHash("sha256").update(phone).digest("hex");
 }
 
-
 /**
  * Creates a new gift record and initializes a Paystack payment session.
  *
@@ -300,7 +299,11 @@ export async function getGiftById(id: string): Promise<Gift | null> {
  * @returns The updated {@link Gift}, or `null` if the gift does not exist.
  * @throws If the transition from the current status to `status` is not allowed.
  */
-export async function updateGiftStatus(id: string, status: GiftStatus): Promise<Gift | null> {
+export async function updateGiftStatus(
+  id: string,
+  status: GiftStatus,
+  auditMetadata?: Record<string, unknown>
+): Promise<Gift | null> {
   const existing = await findGiftById(id);
   if (!existing) return null;
   assertValidTransition(existing.status, status);
@@ -348,6 +351,7 @@ export async function updateGiftStatus(id: string, status: GiftStatus): Promise<
       metadata: {
         previousStatus,
         newStatus: status,
+        ...auditMetadata,
       },
     });
   }
@@ -426,6 +430,18 @@ export function atomicTransitionGiftStatus(
  */
 export async function getGiftsBySender(senderId: string): Promise<Gift[]> {
   return findGiftsBySender(senderId);
+}
+
+/** Removes sender-authored PII from gifts while preserving financial records. */
+export async function redactGiftsForErasedSender(senderId: string): Promise<number> {
+  const { rowCount } = await pool.query(
+    `UPDATE gifts
+     SET recipient_name = 'Deleted user', recipient_email = NULL,
+         message = NULL, media_url = NULL, updated_at = NOW()
+     WHERE sender_id = $1 AND deleted_at IS NULL`,
+    [senderId]
+  );
+  return rowCount ?? 0;
 }
 
 export interface GiftAnalyticsItem {
@@ -617,9 +633,13 @@ export async function getGiftsByRecipient(phone: string): Promise<Gift[]> {
  */
 export async function cancelGift(
   id: string,
-  refundStatus: RefundStatus = "not_required"
+  refundStatus: RefundStatus = "not_required",
+  reasonCode?: number
 ): Promise<Gift | null> {
-  const gift = await updateGiftStatus(id, "cancelled");
+  const gift =
+    reasonCode === undefined
+      ? await updateGiftStatus(id, "cancelled")
+      : await updateGiftStatus(id, "cancelled", { reasonCode });
   if (!gift) return null;
   const { rows } = await pool.query<Gift>(
     `UPDATE gifts

@@ -14,6 +14,7 @@ export type AuditEventType =
   | "stellar_tx_submission"
   // Data subject requests (Issue #145)
   | "data_export_requested"
+  | "data_export_rejected"
   | "data_deletion_requested"
   | "data_deletion_completed"
   | "data_deletion_rejected"

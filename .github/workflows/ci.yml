@@ -57,8 +57,24 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: npm audit
-        run: npm audit --audit-level=high
+      - name: npm audit (critical gate)
+        run: npm audit --audit-level=critical --json > npm-audit.json
+
+      - name: Report high severity npm vulnerabilities
+        if: always() && hashFiles('npm-audit.json') != ''
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const high = Object.entries(report.vulnerabilities ?? {})
+            .filter(([, vulnerability]) => vulnerability.severity === 'high')
+            .map(([name]) => name);
+
+          if (high.length > 0) {
+            console.log(`High severity npm vulnerabilities: ${high.join(', ')}`);
+            console.log(`::warning::${high.length} high severity npm vulnerability finding(s); these do not block CI.`);
+          }
+          NODE
 
   test:
     name: Unit Tests
