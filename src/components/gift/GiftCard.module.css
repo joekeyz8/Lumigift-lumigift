@@ -116,6 +116,12 @@
   font-size: 0.9375rem;
 }
 
+.reactionCount {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .reaction span {
   font-size: 1.5rem;
   margin-right: 0.25rem;

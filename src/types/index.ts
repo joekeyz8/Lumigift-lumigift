@@ -25,7 +25,7 @@ export type GiftStatus =
   | "expired"
   | "cancelled";
 
-/** Recipient's one-time reaction to a claimed gift (issue #343). */
+/** Recipient's reaction to a claimed gift (issue #343). */
 export interface GiftReactionSummary {
   emoji: string;
   message?: string;
@@ -57,6 +57,7 @@ export interface Gift {
   cancelledAt?: Date; // set when the sender cancels the gift
   refundStatus?: RefundStatus; // refund progress after cancellation
   reaction?: GiftReactionSummary; // recipient's thank-you reaction (issue #343)
+  reactionCount?: number;
   createdAt: Date;
   updatedAt: Date;
   /** Soft-delete timestamp. NULL = active. Set by softDeleteGift(). */

@@ -83,6 +83,7 @@ export interface GiftDbRow {
   contract_id: string | null;
   stellar_tx_hash: string | null;
   claim_tx_hash: string | null;
+  reaction_count?: number | string;
   payment_currency?: string | null;
   payment_amount?: string | null;
   created_at: Date;
@@ -108,6 +109,7 @@ export function rowToGift(row: GiftDbRow): Gift {
     contractId: row.contract_id ?? undefined,
     stellarTxHash: row.stellar_tx_hash ?? undefined,
     claimTxHash: row.claim_tx_hash ?? undefined,
+    reactionCount: row.reaction_count != null ? Number(row.reaction_count) : undefined,
     paymentCurrency: row.payment_currency ?? undefined,
     paymentAmount: row.payment_amount != null ? Number(row.payment_amount) : undefined,
     createdAt: new Date(row.created_at),
@@ -292,7 +294,11 @@ export async function findGiftById(id: string): Promise<Gift | null> {
 export async function findGiftsBySender(senderId: string): Promise<Gift[]> {
   // Uses idx_gifts_sender_created (migration 0010) for the sender_id filter + created_at ordering.
   const { rows } = await readPool.query<GiftDbRow>(
-    `SELECT * FROM gifts WHERE sender_id = $1 ORDER BY created_at DESC`,
+    `SELECT gifts.*,
+            (SELECT COUNT(*) FROM gift_reactions WHERE gift_id = gifts.id) AS reaction_count
+       FROM gifts
+      WHERE sender_id = $1
+      ORDER BY created_at DESC`,
     [senderId]
   );
   return rows.map(rowToGift);
@@ -375,7 +381,10 @@ export async function findGiftByContractId(contractId: string): Promise<Gift | n
  * @param since - Lower bound (inclusive) on `created_at`.
  * @returns Total amount in NGN (0 when no rows match).
  */
-export async function sumGiftAmountNgnBySenderSince(senderId: string, since: Date): Promise<number> {
+export async function sumGiftAmountNgnBySenderSince(
+  senderId: string,
+  since: Date
+): Promise<number> {
   const { rows } = await readPool.query<{ total: string | null }>(
     `SELECT COALESCE(SUM(amount_ngn), 0) AS total
        FROM gifts

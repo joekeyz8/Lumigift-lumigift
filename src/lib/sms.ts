@@ -59,10 +59,7 @@ class TermiiCircuitBreaker {
    */
   recordFailure(): boolean {
     const now = Date.now();
-    if (
-      this.lastFailureTime &&
-      now - this.lastFailureTime <= this.windowMs
-    ) {
+    if (this.lastFailureTime && now - this.lastFailureTime <= this.windowMs) {
       this.failureCount += 1;
     } else {
       this.failureCount = 1;
@@ -112,12 +109,9 @@ function extractTermiiError(error: unknown): {
 async function sendWithRetry(payload: unknown): Promise<void> {
   if (!circuitBreaker.isClosed()) {
     const error = new Error(
-      "SMS delivery is temporarily unavailable. Please try again in a minute.",
+      "SMS delivery is temporarily unavailable. Please try again in a minute."
     );
-    console.error(
-      "[termii] circuit breaker open, refusing send",
-      extractTermiiError(error),
-    );
+    console.error("[termii] circuit breaker open, refusing send", extractTermiiError(error));
     throw error;
   }
 
@@ -131,10 +125,7 @@ async function sendWithRetry(payload: unknown): Promise<void> {
       return;
     } catch (error) {
       lastError = extractTermiiError(error);
-      console.error(
-        `[termii] send attempt ${attempt + 1}/3 failed`,
-        lastError,
-      );
+      console.error(`[termii] send attempt ${attempt + 1}/3 failed`, lastError);
 
       const isTransient =
         lastError.status === undefined ||
@@ -153,7 +144,7 @@ async function sendWithRetry(payload: unknown): Promise<void> {
   const opened = circuitBreaker.recordFailure();
 
   throw new Error(
-    `Failed to send SMS after 3 attempts. ${lastError?.body ? String(lastError.body) : "no response"}`,
+    `Failed to send SMS after 3 attempts. ${lastError?.body ? String(lastError.body) : "no response"}`
   );
 }
 
@@ -265,6 +256,22 @@ export async function sendGiftClaimedAlert(
     to: phone,
     from: serverConfig.termii.senderId,
     sms: `Lumigift: 🎉 ${recipientName} just claimed your ${amountUsdc} USDC gift!`,
+    type: "plain",
+    channel: "generic",
+    api_key: serverConfig.termii.apiKey,
+  });
+}
+
+/** Notifies a gift sender when the recipient reacts to their gift. */
+export async function sendGiftReactionNotification(
+  phone: string,
+  recipientName: string,
+  emoji: string
+): Promise<void> {
+  await sendWithRetry({
+    to: phone,
+    from: serverConfig.termii.senderId,
+    sms: `Lumigift: ${recipientName} reacted ${emoji} to your gift.`,
     type: "plain",
     channel: "generic",
     api_key: serverConfig.termii.apiKey,

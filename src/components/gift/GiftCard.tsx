@@ -31,6 +31,7 @@ export function GiftCard({ gift, perspective, recipientStellarKey }: GiftCardPro
   const [status, setStatus] = useState<GiftStatus>(gift.status);
   const [refundStatus, setRefundStatus] = useState<RefundStatus | undefined>(gift.refundStatus);
   const isLocked = status === "locked";
+  const reactionCount = gift.reactionCount ?? (gift.reaction ? 1 : 0);
   const themeStyle = giftThemeStyle(gift.themeId);
   const name = perspective === "sender" ? `To: ${gift.recipientName}` : "A gift for you";
 
@@ -120,6 +121,11 @@ export function GiftCard({ gift, perspective, recipientStellarKey }: GiftCardPro
         <p className={styles.reaction} aria-label="Recipient reaction">
           <span aria-hidden="true">{gift.reaction.emoji}</span>
           {gift.reaction.message && <> &ldquo;{gift.reaction.message}&rdquo;</>}
+        </p>
+      )}
+      {perspective === "sender" && status === "claimed" && (
+        <p className={styles.reactionCount} aria-label="Reaction count">
+          {reactionCount} {reactionCount === 1 ? "reaction" : "reactions"}
         </p>
       )}
 
