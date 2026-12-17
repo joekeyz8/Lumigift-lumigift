@@ -45,6 +45,8 @@ export function proxy(req: NextRequest) {
     const res = NextResponse.redirect(url, { status: 308 });
     res.headers.set("Deprecation", "true");
     res.headers.set("Link", `<${url.pathname}>; rel="successor-version"`);
+    res.headers.set("X-Frame-Options", "DENY");
+    res.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
     return res;
   }
 
@@ -61,6 +63,7 @@ export function proxy(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set("Content-Security-Policy", csp);
+  res.headers.set("X-Frame-Options", "DENY");
   // Reporting API header — tells browsers where to POST CSP violation reports
   // using the modern report-to mechanism (Issue #301).
   res.headers.set(

@@ -37,6 +37,9 @@ export function middleware(req: NextRequest) {
   res.headers.set("X-Request-Id", requestId);
   res.headers.set("x-correlation-id", requestId);
 
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+
   return res;
 }
 
