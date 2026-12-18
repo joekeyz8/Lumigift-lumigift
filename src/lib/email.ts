@@ -84,6 +84,30 @@ export async function sendUnlockReminderEmail(to: string, data: GiftEmailData): 
   });
 }
 
+export async function sendGiftClaimReminderEmail(
+  to: string,
+  giftId: string,
+  amountUsdc: string,
+  reminderNumber: 1 | 2
+): Promise<void> {
+  const claimLink = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://lumigift.com"}/gifts/${encodeURIComponent(giftId)}`;
+  const title =
+    reminderNumber === 1
+      ? "Your Lumigift is waiting to be claimed"
+      : "Second reminder: claim your Lumigift";
+  const body = `
+    <p>Your ${amountUsdc} USDC Lumigift has unlocked and is still waiting to be claimed.</p>
+    ${reminderNumber === 2 ? "<p>This is your second reminder to claim your gift.</p>" : ""}
+    <a class="btn" href="${claimLink}">Claim Your Gift</a>
+  `;
+  await getResend().emails.send({
+    from: FROM,
+    to,
+    subject: title,
+    html: baseTemplate(title, body),
+  });
+}
+
 /**
  * Sent when a user requests account deletion (Issue #516). Gives them a
  * reactivation link that cancels the scheduled deletion within the 30-day
@@ -146,7 +170,10 @@ export interface ReferralCreditEmailData {
   referredName?: string;
 }
 
-export async function sendReferralCreditEmail(to: string, data: ReferralCreditEmailData): Promise<void> {
+export async function sendReferralCreditEmail(
+  to: string,
+  data: ReferralCreditEmailData
+): Promise<void> {
   const body = `
     <p>Hi ${data.referrerName},</p>
     <p>Great news — your referral reward has been credited! 🎉</p>
