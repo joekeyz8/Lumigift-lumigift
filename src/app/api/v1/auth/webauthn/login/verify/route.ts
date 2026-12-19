@@ -43,7 +43,16 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     throw new AppError(ERROR_CODES.VERIFICATION_FAILED, "Passkey login failed", 400);
   }
 
-  const verified = await verifyAuthentication(user.id, response);
+  // Issue #713: verifyAuthentication enforces the pinned RP ID, consumes the
+  // single-use challenge in the DB, and validates the credential counter to
+  // detect cloned authenticators. Any failure is reported generically so no
+  // internal details (RP ID, counter values, challenge state) leak to clients.
+  let verified = false;
+  try {
+    verified = await verifyAuthentication(user.id, response);
+  } catch {
+    verified = false;
+  }
   if (!verified) {
     throw new AppError(ERROR_CODES.VERIFICATION_FAILED, "Passkey login failed", 400);
   }

@@ -5,6 +5,7 @@ import { validateInvitationToken, acceptInvitation } from "@/server/services/inv
 import { createAuditLog } from "@/server/services/audit.service";
 import { createHash, randomUUID } from "crypto";
 import { registerSchema } from "@/types/schemas";
+import { normalizePhone } from "@/lib/phone";
 import type { ApiResponse } from "@/types";
 
 /** Directs the user to the login flow instead of registration. */
@@ -40,7 +41,14 @@ export const POST = withErrorHandler(
   withCsrf(async (req: NextRequest) => {
     const validation = await validateBody(req, registerSchema);
     if (!validation.success) return validation.response;
-    const { phone, displayName, invitationToken } = validation.data;
+    const { phone: rawPhone, displayName, invitationToken } = validation.data;
+    const phone = normalizePhone(rawPhone);
+    if (!phone) {
+      return NextResponse.json<ApiResponse<never>>(
+        { success: false, error: "Invalid phone number. Please provide a valid Nigerian phone number." },
+        { status: 400 }
+      );
+    }
     const phoneHash = hashPhone(phone);
 
     const { rows: existingUsers } = await pool.query(

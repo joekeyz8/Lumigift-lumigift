@@ -9,6 +9,7 @@ import {
 } from "@/server/services/gift.service";
 import { decodeGiftCursor, encodeGiftCursor } from "@/server/services/gift-cursor";
 import { withErrorHandler, withCsrf, withBodySizeLimit } from "@/server/middleware";
+import { normalizePhone } from "@/lib/phone";
 import {
   checkIdempotencyKey,
   storeIdempotencyResponse,
@@ -99,6 +100,19 @@ export const POST = withErrorHandler(
       const validation = await validateBody(req, createGiftSchema);
       if (!validation.success) return validation.response;
       const parsed = validation;
+
+      const normalizedRecipientPhone = normalizePhone(parsed.data.recipientPhone);
+      if (!normalizedRecipientPhone) {
+        return NextResponse.json<ApiResponse<never>>(
+          {
+            success: false,
+            error: "Invalid recipient phone number. Please provide a valid Nigerian phone number.",
+            code: "VALIDATION_ERROR",
+          },
+          { status: 400 }
+        );
+      }
+      parsed.data.recipientPhone = normalizedRecipientPhone;
 
       const userId = (session.user as { id: string }).id;
       const idempotencyKey = req.headers.get(IDEMPOTENCY_KEY_HEADER);
