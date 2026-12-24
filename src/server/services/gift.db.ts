@@ -185,6 +185,7 @@ export async function persistGiftWithPaymentRef(input: CreateGiftDbInput): Promi
         input.mediaUrl ?? null,
         input.unlockAt,
         input.themeId ?? null,
+        input.isPublic ?? false,
         input.paymentCurrency ?? "ngn",
         input.paymentAmount ?? null,
         input.occasion ?? null,

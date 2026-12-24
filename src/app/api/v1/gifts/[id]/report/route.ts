@@ -23,6 +23,9 @@ export const POST = withErrorHandler(
 
     const { params } = context as { params: { id: string } };
     const giftId = params.id;
+    if (!(await getGiftById(giftId))) {
+      throw new AppError(ERROR_CODES.GIFT_NOT_FOUND, "Gift not found", 404);
+    }
 
     const parsed = await validateBody(req, reportGiftSchema);
     if (!parsed.success) return parsed.response;

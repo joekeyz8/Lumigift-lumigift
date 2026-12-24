@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Gift } from "@/types";
 import { GiftCard } from "./GiftCard";
+import { PublicDiscoveryCard } from "./PublicDiscoveryCard";
 import styles from "./VirtualGiftList.module.css";
 
 /** Mirrors the dashboard grid: `repeat(auto-fill, minmax(min(300px,100%), 1fr))`. */
@@ -72,7 +73,7 @@ export function VirtualGiftList({
     return () => observer.disconnect();
   }, []);
 
-  const rowCount = Math.ceil(gifts.length / columns);
+  const rowCount = Math.ceil(items.length / columns);
 
   const virtualizer = useVirtualizer({
     count: rowCount,

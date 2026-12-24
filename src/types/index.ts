@@ -66,6 +66,22 @@ export interface Gift {
   deletedAt?: Date;
 }
 
+export interface PublicDiscoveryGift {
+  type: "gift";
+  amountNgn: number;
+  unlockAt: string;
+  themeId: string | null;
+}
+
+export interface PublicDiscoveryWishlist {
+  type: "wishlist";
+  slug: string;
+  targetAmountNgn: number;
+  unlockAt: string;
+}
+
+export type PublicDiscoveryItem = PublicDiscoveryGift | PublicDiscoveryWishlist;
+
 /**
  * Refund progress for a cancelled gift.
  * - `not_required` : the gift was cancelled before any payment was captured.
@@ -161,7 +177,7 @@ export interface ApiError {
 export type ApiResponse<T> = ApiSuccess<T> | ApiError;
 
 // ─── Moderation (#149) ────────────────────────────────────────────────────────
-export type ModerationAction = "approved" | "removed";
+export type ModerationAction = "approved" | "removed" | "warned" | "cancelled" | "banned";
 export type ModerationStatus = "pending" | "resolved";
 
 export interface MessageReport {

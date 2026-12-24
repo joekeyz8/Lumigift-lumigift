@@ -18,13 +18,16 @@ export const GET = withErrorHandler(async (_req: NextRequest) => {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;
 
-  const queue = getModerationQueue();
-  return NextResponse.json<ApiResponse<MessageReport[]>>({ success: true, data: queue });
+  const queue = await getModerationQueue();
+  return NextResponse.json<ApiResponse<Awaited<ReturnType<typeof getModerationQueue>>>>({
+    success: true,
+    data: queue,
+  });
 });
 
 /**
- * Resolves a specific report.
- * Body: `{ reportId: string, action: 'approved' | 'removed' }`
+ * Resolves a report and performs the selected moderation action.
+ * Body: `{ reportId, action: 'approved' | 'warned' | 'cancelled' | 'banned' }`
  */
 export const POST = withErrorHandler(async (req: NextRequest) => {
   const auth = await requireAdmin();
